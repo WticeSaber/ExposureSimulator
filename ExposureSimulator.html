@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>曝光模拟器</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#fff;color:#111;padding:24px 20px;max-width:720px;margin:0 auto;line-height:1.6}
+.lang-switch{display:flex;justify-content:flex-end;margin:0 0 16px}
+.lang-btn{padding:5px 14px;font-size:12px;font-weight:500;background:none;border:1px solid #ddd;border-radius:20px;color:#888;cursor:pointer;transition:background-color .15s,color .15s,border-color .15s}
+.lang-btn.on{background:#111;color:#fff;border-color:#111}
+.lang-btn+.lang-btn{margin-left:6px}
+.tabs{display:flex;gap:8px;margin:0 0 24px}
+.tab{flex:1;padding:10px;font-size:13px;font-weight:500;background:none;border:1px solid #ddd;border-radius:8px;color:#888;cursor:pointer;transition:background-color .15s,color .15s,border-color .15s;letter-spacing:.02em}
+.tab:hover{background:#f5f5f5;color:#111}
+.tab.on{background:#111;color:#fff;border-color:#111}
+.panel{display:none}.panel.on{display:block}
+.scene{border-radius:12px;overflow:hidden;margin:0 0 28px;background:#f0ede8;border:1px solid #e0dbd4}
+.ctrl{margin:0 0 20px}
+.ctrl-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+.ctrl-name{font-size:13px;font-weight:500;color:#111}
+.ctrl-sub{font-size:11px;color:#aaa;margin-left:6px}
+.ctrl-val{font-size:22px;font-weight:500;color:#111;font-variant-numeric:tabular-nums;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.track-wrap{position:relative}
+input[type=range]{width:100%;height:4px;-webkit-appearance:none;appearance:none;background:#e0e0e0;border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#111;cursor:pointer;transition:transform .1s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#111;border:none;cursor:pointer}
+.track-labels{display:flex;justify-content:space-between;margin-top:6px}
+.track-labels span{font-size:11px;color:#aaa}
+.evbar{display:flex;align-items:center;gap:10px;margin:0 0 24px;padding:12px 16px;background:#f7f7f5;border-radius:8px}
+.evtrack{flex:1;position:relative;height:4px;background:#ddd;border-radius:2px}
+.evtrack::after{content:"";position:absolute;left:50%;top:-6px;width:1px;height:16px;background:#bbb}
+.evdot{position:absolute;top:-6px;width:16px;height:16px;border-radius:50%;background:#111;transform:translateX(-8px);transition:left .1s}
+.evlabel{font-size:13px;font-weight:500;min-width:130px;text-align:right}
+.hint{font-size:13px;color:#888;line-height:1.7;padding-top:4px;min-height:3em}
+.divider{height:1px;background:#efefef;margin:20px 0}
+.docs{margin-top:40px;padding-top:28px;border-top:1px solid #efefef}
+.docs h2{font-size:1.15rem;font-weight:600;margin:0 0 10px}
+.docs h3{font-size:.95rem;font-weight:600;margin:20px 0 8px}
+.docs p,.docs li{font-size:.9rem;color:#555}
+.docs ul{margin:0 0 12px;padding-left:1.2em}
+.docs li{margin:6px 0}
+.docs .note{font-size:.8rem;color:#999;margin-top:16px}
+</style>
+</head>
+<body>
+
+<div class="lang-switch">
+  <button class="lang-btn on" data-lang="zh">中文</button>
+  <button class="lang-btn" data-lang="ja">日本語</button>
+  <button class="lang-btn" data-lang="en">English</button>
+</div>
+
+<div class="tabs">
+  <button class="tab on" data-t="fx" id="tab-fx">了解效果</button>
+  <button class="tab" data-t="ex" id="tab-ex">了解曝光</button>
+</div>
+
+<div class="panel on" id="p-fx">
+  <div class="scene">
+    <svg viewBox="0 0 640 260" width="100%" style="display:block">
+      <defs>
+        <filter id="fxBg" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur id="fxBgB" stdDeviation="0.14"/></filter>
+        <filter id="fxMv" x="-60%" y="-10%" width="220%" height="120%"><feGaussianBlur id="fxMvB" stdDeviation="0.00 0.3"/></filter>
+        <filter id="fxGrain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+        <clipPath id="fxClip"><rect x="0" y="0" width="640" height="260"/></clipPath>
+      </defs>
+      <g clip-path="url(#fxClip)">
+        <g filter="url(#fxBg)">
+          <circle cx="560" cy="54" r="20" fill="none" stroke="#8a8070" stroke-width="5"/>
+          <path d="M55,64 q9,-9 18,0 q9,-9 18,0" fill="none" stroke="#8a8070" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M130,43 q7,-7 14,0 q7,-7 14,0" fill="none" stroke="#8a8070" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M0,240 L104,108 L218,240Z" fill="#8a8070"/>
+          <path d="M132,240 L298,78 L464,240Z" fill="#6e6458"/>
+          <path d="M378,240 L494,132 L618,240Z" fill="#7a7060"/>
+        </g>
+        <line x1="0" y1="240" x2="640" y2="240" stroke="#5a5248" stroke-width="3"/>
+        <circle cx="196" cy="140" r="13" fill="#1a1a1a"/>
+        <rect x="182" y="157" width="28" height="46" rx="10" fill="#1a1a1a"/>
+        <rect x="185" y="200" width="9" height="38" rx="4" fill="#1a1a1a"/>
+        <rect x="198" y="200" width="9" height="38" rx="4" fill="#1a1a1a"/>
+        <line x1="183" y1="167" x2="172" y2="200" stroke="#1a1a1a" stroke-width="8" stroke-linecap="round"/>
+        <line x1="209" y1="167" x2="220" y2="200" stroke="#1a1a1a" stroke-width="8" stroke-linecap="round"/>
+        <g filter="url(#fxMv)" clip-path="url(#fxClip)">
+          <circle cx="420" cy="146" r="12" fill="#1a1a1a"/>
+          <line x1="413" y1="161" x2="399" y2="198" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round"/>
+          <polyline points="411,169 430,179 444,168" fill="none" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="410,175 391,183 380,197" fill="none" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="399,198 425,214 433,240" fill="none" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="399,198 378,216 360,210" fill="none" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <rect id="fx-nz" x="0" y="0" width="640" height="260" filter="url(#fxGrain)" opacity="0"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <div><span class="ctrl-name" id="fx-f-name">光圈值</span><span class="ctrl-sub" id="fx-f-sub">光圈 — 背景虚化</span></div>
+      <div class="ctrl-val">
+        <svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#111"/><circle id="fx-hole" cx="11" cy="11" r="1.78" fill="#fff"/></svg>
+        <span id="fx-fv">f/32</span>
+      </div>
+    </div>
+    <div class="track-wrap">
+      <input type="range" id="fx-f" min="0" max="9" step="1" value="0" aria-label="光圈值">
+      <div class="track-labels"><span id="fx-f-l">f/32　缩小</span><span id="fx-f-r">全开　f/1.4</span></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <div><span class="ctrl-name" id="fx-s-name">快门速度</span><span class="ctrl-sub" id="fx-s-sub">运动模糊</span></div>
+      <div class="ctrl-val"><span id="fx-sv">1/1000秒</span></div>
+    </div>
+    <div class="track-wrap">
+      <input type="range" id="fx-s" min="0" max="9" step="1" value="0" aria-label="快门速度">
+      <div class="track-labels"><span id="fx-s-l">1/1000　快</span><span id="fx-s-r">慢　1/2</span></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <div><span class="ctrl-name" id="fx-i-name">ISO感光度</span><span class="ctrl-sub" id="fx-i-sub">噪点</span></div>
+      <div class="ctrl-val"><span id="fx-iv">ISO 50</span></div>
+    </div>
+    <div class="track-wrap">
+      <input type="range" id="fx-i" min="0" max="9" step="1" value="0" aria-label="ISO感光度">
+      <div class="track-labels"><span id="fx-i-l">ISO 50　低</span><span id="fx-i-r">高　ISO 25600</span></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <p class="hint" id="fx-hint">移动三个滑块，观察虚化、运动模糊和噪点的变化。</p>
+</div>
+
+<div class="panel" id="p-ex">
+  <div class="scene">
+    <svg viewBox="0 0 640 260" width="100%" style="display:block">
+      <defs>
+        <filter id="exBg" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur id="exBgB" stdDeviation="1.45"/></filter>
+        <filter id="exMv" x="-60%" y="-10%" width="220%" height="120%"><feGaussianBlur id="exMvB" stdDeviation="5.00 0.3"/></filter>
+        <filter id="exGrain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+        <clipPath id="exClip"><rect x="0" y="0" width="640" height="260"/></clipPath>
+      </defs>
+      <g clip-path="url(#exClip)">
+        <g filter="url(#exBg)">
+          <circle cx="560" cy="54" r="20" fill="none" stroke="#8a8070" stroke-width="5"/>
+          <path d="M55,64 q9,-9 18,0 q9,-9 18,0" fill="none" stroke="#8a8070" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M130,43 q7,-7 14,0 q7,-7 14,0" fill="none" stroke="#8a8070" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M0,240 L104,108 L218,240Z" fill="#8a8070"/>
+          <path d="M132,240 L298,78 L464,240Z" fill="#6e6458"/>
+          <path d="M378,240 L494,132 L618,240Z" fill="#7a7060"/>
+        </g>
+        <line x1="0" y1="240" x2="640" y2="240" stroke="#5a5248" stroke-width="3"/>
+        <circle cx="196" cy="140" r="13" fill="#1a1a1a"/>
+        <rect x="182" y="157" width="28" height="46" rx="10" fill="#1a1a1a"/>
+        <rect x="185" y="200" width="9" height="38" rx="4" fill="#1a1a1a"/>
+        <rect x="198" y="200" width="9" height="38" rx="4" fill="#1a1a1a"/>
+        <line x1="183" y1="167" x2="172" y2="200" stroke="#1a1a1a" stroke-width="8" stroke-linecap="round"/>
+        <line x1="209" y1="167" x2="220" y2="200" stroke="#1a1a1a" stroke-width="8" stroke-linecap="round"/>
+        <g filter="url(#exMv)" clip-path="url(#exClip)">
+          <circle cx="420" cy="146" r="12" fill="#1a1a1a"/>
+          <line x1="413" y1="161" x2="399" y2="198" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round"/>
+          <polyline points="411,169 430,179 444,168" fill="none" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="410,175 391,183 380,197" fill="none" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="399,198 425,214 433,240" fill="none" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="399,198 378,216 360,210" fill="none" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <rect id="ex-nz" x="0" y="0" width="640" height="260" filter="url(#exGrain)" opacity="0"/>
+        <rect id="ex-ovW" x="0" y="0" width="640" height="260" fill="#ffffff" opacity="0.58"/>
+        <rect id="ex-ovB" x="0" y="0" width="640" height="260" fill="#000000" opacity="0"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="evbar">
+    <span style="font-size:11px;color:#aaa" id="ev-dark">偏暗</span>
+    <div class="evtrack"><div id="ex-dot" class="evdot" style="left:50%"></div></div>
+    <span style="font-size:11px;color:#aaa" id="ev-bright">偏亮</span>
+    <span class="evlabel" id="ex-evl"></span>
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <div><span class="ctrl-name" id="ex-f-name">光圈值</span><span class="ctrl-sub" id="ex-f-sub">光圈 — 背景虚化</span></div>
+      <div class="ctrl-val">
+        <svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#111"/><circle id="ex-hole" cx="11" cy="11" r="3.56" fill="#fff"/></svg>
+        <span id="ex-fv">f/8</span>
+      </div>
+    </div>
+    <div class="track-wrap">
+      <input type="range" id="ex-f" min="0" max="9" step="1" value="4" aria-label="光圈值">
+      <div class="track-labels"><span id="ex-f-l">f/32　缩小</span><span id="ex-f-r">全开　f/1.4</span></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <div><span class="ctrl-name" id="ex-s-name">快门速度</span><span class="ctrl-sub" id="ex-s-sub">运动模糊</span></div>
+      <div class="ctrl-val"><span id="ex-sv">1/15秒</span></div>
+    </div>
+    <div class="track-wrap">
+      <input type="range" id="ex-s" min="0" max="9" step="1" value="6" aria-label="快门速度">
+      <div class="track-labels"><span id="ex-s-l">1/1000　快</span><span id="ex-s-r">慢　1/2</span></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <div><span class="ctrl-name" id="ex-i-name">ISO感光度</span><span class="ctrl-sub" id="ex-i-sub">噪点</span></div>
+      <div class="ctrl-val"><span id="ex-iv">ISO 100</span></div>
+    </div>
+    <div class="track-wrap">
+      <input type="range" id="ex-i" min="0" max="9" step="1" value="1" aria-label="ISO感光度">
+      <div class="track-labels"><span id="ex-i-l">ISO 50　低</span><span id="ex-i-r">高　ISO 25600</span></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <p class="hint" id="ex-hint">画面太亮。将光圈左移（缩小）、快门左移（加快）或 ISO 左移（降低）可压暗画面。</p>
+</div>
+
+<section class="docs">
+  <h2>相机曝光模拟器</h2>
+  <p>移动滑块将实时改变画面上的效果。</p>
+  <h3>了解效果</h3>
+  <ul>
+    <li>光圈值（f 值）→ 向右移动 f 值越小、光圈越大，背景越模糊。</li>
+    <li>快门速度 → 向右移动快门越慢，运动模糊越明显。</li>
+    <li>ISO → 向右移动 ISO 越高，噪点越多。</li>
+  </ul>
+  <h3>了解曝光</h3>
+  <p>这三个滑块也会影响亮度。尝试调整它们，直到测光表显示「曝光正确」。</p>
+  <p class="note">* 此模拟器是简化工具，用于直观理解成像效果。实际拍摄效果会因相机和拍摄环境而异。</p>
+</section>
+
+<script>
+(function(){
+  var fS=[1.4,2,2.8,4,5.6,8,11,16,22,32];
+  var ssD=[1000,500,250,125,60,30,15,8,4,2];
+  var isoV=[50,100,200,400,800,1600,3200,6400,12800,25600];
+
+  var i18n={
+    zh:{
+      tabFx:'了解效果', tabEx:'了解曝光',
+      fName:'光圈值', fSub:'光圈 — 背景虚化',
+      sName:'快门速度', sSub:'运动模糊',
+      iName:'ISO感光度', iSub:'噪点',
+      fL:'f/32　缩小', fR:'全开　f/1.4',
+      sL:'1/1000　快', sR:'慢　1/2',
+      iL:'ISO 50　低', iR:'高　ISO 25600',
+      dark:'偏暗', bright:'偏亮',
+      ssUnit:'秒',
+      correct:'曝光正确',
+      slightOver:'轻微过曝', over:'过曝',
+      slightUnder:'轻微欠曝', under:'欠曝',
+      fxDefault:'移动三个滑块，观察虚化、运动模糊和噪点的变化。',
+      fxBokeh:'开大光圈。背景山峦明显虚化，主体更加突出。',
+      fxBlur:'慢快门。奔跑的人有运动模糊，画面更有动感。',
+      fxNoise:'高 ISO。噪点明显——暗光拍摄时常用的取舍。',
+      exCorrect:'曝光正确。三项参数搭配均衡。',
+      exOver:'画面太亮。将光圈左移（缩小）、快门左移（加快）或 ISO 左移（降低）可压暗画面。',
+      exUnder:'画面太暗。将光圈右移（开大）、快门右移（放慢）或 ISO 右移（提高）可提亮画面。',
+      exClose:'接近了。微调滑块，争取达到正确曝光。'
+    },
+    ja:{
+      tabFx:'効果を学ぶ', tabEx:'露出を学ぶ',
+      fName:'F値', fSub:'絞り — 背景のボケ',
+      sName:'シャッタースピード', sSub:'動きのブレ',
+      iName:'ISO感度', iSub:'ノイズ',
+      fL:'f/32　絞る', fR:'開放　f/1.4',
+      sL:'1/1000　速い', sR:'遅い　1/2',
+      iL:'ISO 50　低い', iR:'高い　ISO 25600',
+      dark:'暗い', bright:'明るい',
+      ssUnit:'秒',
+      correct:'適正露出',
+      slightOver:'ややオーバー', over:'露出オーバー',
+      slightUnder:'ややアンダー', under:'露出アンダー',
+      fxDefault:'3つのスライダーを動かしてボケ・ブレ・ノイズの変化を確認してみましょう。',
+      fxBokeh:'絞りを開放にしています。背景の山が大きくボケて、手前の人物が際立ちます。',
+      fxBlur:'シャッタースピードが遅く、走る人がブレています。動きのある表現になります。',
+      fxNoise:'ISOが高くノイズが目立ちます。暗い場所での撮影に必要な設定です。',
+      exCorrect:'適正露出です。3つのバランスがちょうど合っています。',
+      exOver:'明るすぎます。F値を左（絞る）、SSを左（速く）、ISOを左（下げる）と暗くなります。',
+      exUnder:'暗すぎます。F値を右（開放）、SSを右（遅く）、ISOを右（上げる）と明るくなります。',
+      exClose:'もう少しです。スライダーを微調整して適正露出に合わせてみましょう。'
+    },
+    en:{
+      tabFx:'Learn Effects', tabEx:'Learn Exposure',
+      fName:'Aperture', fSub:'f-stop — Background blur',
+      sName:'Shutter Speed', sSub:'Motion blur',
+      iName:'ISO', iSub:'Noise',
+      fL:'f/32　Narrow', fR:'Wide open　f/1.4',
+      sL:'1/1000　Fast', sR:'Slow　1/2',
+      iL:'ISO 50　Low', iR:'High　ISO 25600',
+      dark:'Dark', bright:'Bright',
+      ssUnit:'s',
+      correct:'Correct exposure',
+      slightOver:'Slightly over', over:'Overexposed',
+      slightUnder:'Slightly under', under:'Underexposed',
+      fxDefault:'Move the sliders to see how bokeh, blur, and noise change in real time.',
+      fxBokeh:'Wide open aperture. The background mountains are heavily blurred, making the subject stand out.',
+      fxBlur:'Slow shutter speed. The running figure is motion-blurred, creating a sense of movement.',
+      fxNoise:'High ISO. Noise is clearly visible — a necessary trade-off in low-light shooting.',
+      exCorrect:'Perfect exposure. The three settings are well balanced.',
+      exOver:'Too bright. Move Aperture left (narrow), Shutter left (faster), or ISO left (lower).',
+      exUnder:'Too dark. Move Aperture right (wide), Shutter right (slower), or ISO right (higher).',
+      exClose:'Almost there. Fine-tune the sliders to reach correct exposure.'
+    }
+  };
+
+  var lang='zh';
+
+  function t(key){ return i18n[lang][key]; }
+
+  function applyLang(){
+    document.getElementById('tab-fx').textContent=t('tabFx');
+    document.getElementById('tab-ex').textContent=t('tabEx');
+    ['fx','ex'].forEach(function(p){
+      document.getElementById(p+'-f-name').textContent=t('fName');
+      document.getElementById(p+'-f-sub').textContent=t('fSub');
+      document.getElementById(p+'-s-name').textContent=t('sName');
+      document.getElementById(p+'-s-sub').textContent=t('sSub');
+      document.getElementById(p+'-i-name').textContent=t('iName');
+      document.getElementById(p+'-i-sub').textContent=t('iSub');
+      document.getElementById(p+'-f-l').textContent=t('fL');
+      document.getElementById(p+'-f-r').textContent=t('fR');
+      document.getElementById(p+'-s-l').textContent=t('sL');
+      document.getElementById(p+'-s-r').textContent=t('sR');
+      document.getElementById(p+'-i-l').textContent=t('iL');
+      document.getElementById(p+'-i-r').textContent=t('iR');
+    });
+    document.getElementById('ev-dark').textContent=t('dark');
+    document.getElementById('ev-bright').textContent=t('bright');
+    fxUpd();
+    exUpd();
+  }
+
+  document.querySelectorAll('.lang-btn').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.lang-btn').forEach(function(x){x.classList.remove('on')});
+      b.classList.add('on');
+      lang=b.dataset.lang;
+      document.documentElement.lang=lang==='zh'?'zh-CN':lang;
+      applyLang();
+    });
+  });
+
+  document.querySelectorAll('.tab').forEach(function(tab){
+    tab.addEventListener('click',function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+      document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('on')});
+      tab.classList.add('on');
+      document.getElementById('p-'+tab.dataset.t).classList.add('on');
+    });
+  });
+
+  function getF(v){ return fS[9-v]; }
+  function getSS(v){ return ssD[v]; }
+  function getISO(v){ return isoV[v]; }
+
+  function ssLabel(den){
+    return '1/'+den+t('ssUnit');
+  }
+
+  function motionBlur(den){
+    if(den>=250) return 0;
+    if(den>=125) return 0.8;
+    if(den>=60)  return 2.0;
+    if(den>=30)  return 3.5;
+    if(den>=15)  return 5.0;
+    if(den>=8)   return 6.5;
+    if(den>=4)   return 8.0;
+    return 9.0;
+  }
+
+  function calcEV(f,den,iso){
+    return (Math.log2(5.6*5.6)-Math.log2(f*f))+(Math.log2(125)-Math.log2(den))+(Math.log2(iso)-Math.log2(100));
+  }
+
+  var fxF=document.getElementById('fx-f'),fxS=document.getElementById('fx-s'),fxI=document.getElementById('fx-i');
+  function fxUpd(){
+    var f=getF(+fxF.value),den=getSS(+fxS.value),iso=getISO(+fxI.value);
+    document.getElementById('fx-fv').textContent='f/'+f;
+    document.getElementById('fx-sv').textContent=ssLabel(den);
+    document.getElementById('fx-iv').textContent='ISO '+iso.toLocaleString();
+    document.getElementById('fxBgB').setAttribute('stdDeviation',Math.max(0,14/f-0.3).toFixed(2));
+    var r=Math.min(9.5,Math.max(0.8,8.5*Math.sqrt(1.4/f)));
+    document.getElementById('fx-hole').setAttribute('r',r.toFixed(2));
+    document.getElementById('fxMvB').setAttribute('stdDeviation',motionBlur(den).toFixed(2)+' 0.3');
+    var nz=Math.max(0,(Math.log2(iso)-Math.log2(400))/Math.log2(64)*0.7);
+    document.getElementById('fx-nz').setAttribute('opacity',nz.toFixed(3));
+    var hint=t('fxDefault');
+    if(f<=2.8) hint=t('fxBokeh');
+    else if(den<=30) hint=t('fxBlur');
+    else if(iso>=3200) hint=t('fxNoise');
+    document.getElementById('fx-hint').textContent=hint;
+  }
+  [fxF,fxS,fxI].forEach(function(x){x.addEventListener('input',fxUpd)});
+
+  var exF=document.getElementById('ex-f'),exS=document.getElementById('ex-s'),exI=document.getElementById('ex-i');
+  function exUpd(){
+    var f=getF(+exF.value),den=getSS(+exS.value),iso=getISO(+exI.value);
+    document.getElementById('ex-fv').textContent='f/'+f;
+    document.getElementById('ex-sv').textContent=ssLabel(den);
+    document.getElementById('ex-iv').textContent='ISO '+iso.toLocaleString();
+    document.getElementById('exBgB').setAttribute('stdDeviation',Math.max(0,14/f-0.3).toFixed(2));
+    var r=Math.min(9.5,Math.max(0.8,8.5*Math.sqrt(1.4/f)));
+    document.getElementById('ex-hole').setAttribute('r',r.toFixed(2));
+    document.getElementById('exMvB').setAttribute('stdDeviation',motionBlur(den).toFixed(2)+' 0.3');
+    var nz=Math.max(0,(Math.log2(iso)-Math.log2(400))/Math.log2(64)*0.5);
+    document.getElementById('ex-nz').setAttribute('opacity',nz.toFixed(3));
+    var ev=calcEV(f,den,iso);
+    document.getElementById('ex-ovW').setAttribute('opacity',Math.min(0.92,Math.max(0,ev/3.5)).toFixed(3));
+    document.getElementById('ex-ovB').setAttribute('opacity',Math.min(0.92,Math.max(0,-ev/3.5)).toFixed(3));
+    var c=Math.max(-4,Math.min(4,ev));
+    document.getElementById('ex-dot').style.left=((c+4)/8*100).toFixed(1)+'%';
+    var L=document.getElementById('ex-evl'),a=Math.abs(ev);
+    if(a<0.35){
+      L.textContent=t('correct');L.style.color='#22a06b';
+    } else {
+      L.textContent=(ev>0?'+':'-')+a.toFixed(1)+' EV '+(ev>0?(a<1.5?t('slightOver'):t('over')):(a<1.5?t('slightUnder'):t('under')));
+      L.style.color=a<1.5?'#e8a000':'#d32f2f';
+    }
+    var hint;
+    if(a<0.35) hint=t('exCorrect');
+    else if(ev>1.5) hint=t('exOver');
+    else if(ev<-1.5) hint=t('exUnder');
+    else hint=t('exClose');
+    document.getElementById('ex-hint').textContent=hint;
+  }
+  [exF,exS,exI].forEach(function(x){x.addEventListener('input',exUpd)});
+
+  applyLang();
+})();
+</script>
+</body>
+</html>
